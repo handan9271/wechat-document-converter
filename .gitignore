@@ -1,0 +1,10 @@
+# Extracted docx folders
+docx_extracted/
+docx_extracted2/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
