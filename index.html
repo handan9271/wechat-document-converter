@@ -260,32 +260,191 @@
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
+
+        .preview-container {
+            display: none;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .preview-header h3 {
+            color: #333;
+            margin: 0;
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+        }
+
+        .clear-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background: #c82333;
+        }
+
+        .process-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .process-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .preview-item {
+            position: relative;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 10px;
+            background: white;
+            cursor: move;
+            transition: all 0.2s;
+        }
+
+        .preview-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .preview-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        .preview-item.drag-over {
+            border-color: #764ba2;
+            border-style: dashed;
+            background: #f0f1ff;
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+
+        .preview-item .order-number {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+
+        .preview-item .remove-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(220, 53, 69, 0.9);
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            line-height: 1;
+            transition: all 0.2s;
+        }
+
+        .preview-item .remove-btn:hover {
+            background: #dc3545;
+            transform: scale(1.1);
+        }
+
+        .preview-item .filename {
+            font-size: 0.75em;
+            color: #666;
+            text-align: center;
+            word-break: break-all;
+            line-height: 1.2;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>📱 WeChat Document Converter</h1>
-        <p class="subtitle">Extract chat records from Word documents with images - 100% Free & No API Required!</p>
+        <h1>📱 WeChat Image to Text Converter</h1>
+        <p class="subtitle">Extract chat records from screenshots - 100% Free & No API Required!</p>
 
         <div class="info-box">
             <strong>ℹ️ How it works:</strong><br>
-            1. Upload your .docx files containing WeChat screenshots<br>
-            2. The tool extracts images and uses Tesseract OCR to read Chinese text<br>
-            3. All processing happens in your browser - no data sent to any server<br>
-            4. Download the formatted chat records as a .txt file<br>
+            1. Upload multiple screenshots/images in chronological order (supports JPG, PNG, JPEG)<br>
+            2. You can reorder images before processing by dragging them<br>
+            3. The tool uses Tesseract OCR to read Chinese and English text<br>
+            4. All processing happens in your browser - no data sent to any server<br>
+            5. Download the formatted chat records as a .txt file<br>
             <br>
-            <strong>⚡ First-time load:</strong> The OCR library needs to download language data (~50MB for Chinese). After that, it's fully offline!
+            <strong>⚡ First-time load:</strong> The OCR library needs to download language data (~50MB for Chinese). After that, it's fully offline!<br>
+            <strong>📸 Tip:</strong> You can upload many images at once - they'll be processed one by one to keep the browser responsive.
         </div>
 
         <!-- Upload Section -->
         <div class="upload-section" id="uploadSection">
             <p style="font-size: 1.2em; color: #666; margin-bottom: 20px;">
-                Drag and drop .docx files here or click to browse
+                Drag and drop images here or click to browse
             </p>
-            <input type="file" id="fileInput" accept=".docx" multiple />
+            <input type="file" id="fileInput" accept="image/png,image/jpeg,image/jpg" multiple />
             <button class="upload-btn" id="uploadBtn" onclick="document.getElementById('fileInput').click()">
-                📁 Choose Files
+                📁 Choose Images
             </button>
+            <div id="uploadedCount" style="margin-top: 15px; color: #667eea; font-weight: bold;"></div>
+        </div>
+
+        <!-- Image Preview Section -->
+        <div class="preview-container" id="previewContainer">
+            <div class="preview-header">
+                <h3>📸 Uploaded Images (<span id="imageCount">0</span>) - Drag to reorder</h3>
+                <div class="preview-actions">
+                    <button class="action-btn clear-btn" onclick="clearImages()">🗑️ Clear All</button>
+                    <button class="action-btn process-btn" id="processBtn" onclick="startProcessing()">▶️ Start Processing</button>
+                </div>
+            </div>
+            <div class="preview-grid" id="previewGrid"></div>
         </div>
 
         <!-- Progress Section -->
@@ -297,7 +456,7 @@
             <div class="status" id="statusText">Initializing...</div>
         </div>
 
-        <!-- Images Preview -->
+        <!-- Processing Results Preview -->
         <div id="imagesPreview" class="images-preview"></div>
 
         <!-- Results Section -->
@@ -312,8 +471,9 @@
 
     <script>
         let extractedData = [];
-        let allImages = [];
+        let uploadedImages = [];
         let ocrWorker = null;
+        let draggedElement = null;
 
         // Initialize Tesseract worker
         async function initOCR() {
@@ -331,9 +491,9 @@
         }
 
         // File input handler
-        document.getElementById('fileInput').addEventListener('change', handleFiles);
+        document.getElementById('fileInput').addEventListener('change', handleFileSelect);
 
-        // Drag and drop handlers
+        // Drag and drop handlers for upload section
         const uploadSection = document.getElementById('uploadSection');
         uploadSection.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -347,21 +507,169 @@
         uploadSection.addEventListener('drop', (e) => {
             e.preventDefault();
             uploadSection.classList.remove('dragover');
-            const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.docx'));
+            const files = Array.from(e.dataTransfer.files).filter(f =>
+                f.type.startsWith('image/')
+            );
             if (files.length > 0) {
-                handleFiles({ target: { files: files } });
+                handleFileSelect({ target: { files: files } });
             }
         });
 
-        async function handleFiles(event) {
+        async function handleFileSelect(event) {
             const files = Array.from(event.target.files);
             if (files.length === 0) return;
 
-            // Disable upload button
-            document.getElementById('uploadBtn').disabled = true;
+            // Filter only image files
+            const imageFiles = files.filter(f => f.type.startsWith('image/'));
 
-            // Reset
-            allImages = [];
+            if (imageFiles.length === 0) {
+                alert('Please select valid image files (PNG, JPG, JPEG)');
+                return;
+            }
+
+            // Load images
+            for (const file of imageFiles) {
+                const base64 = await fileToBase64(file);
+                uploadedImages.push({
+                    name: file.name,
+                    data: base64,
+                    file: file
+                });
+            }
+
+            // Update UI
+            updatePreview();
+            document.getElementById('previewContainer').style.display = 'block';
+            document.getElementById('uploadedCount').textContent = `✅ ${uploadedImages.length} image(s) loaded`;
+
+            // Reset file input
+            document.getElementById('fileInput').value = '';
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updatePreview() {
+            const grid = document.getElementById('previewGrid');
+            grid.innerHTML = '';
+            document.getElementById('imageCount').textContent = uploadedImages.length;
+
+            uploadedImages.forEach((img, index) => {
+                const item = document.createElement('div');
+                item.className = 'preview-item';
+                item.draggable = true;
+                item.dataset.index = index;
+
+                item.innerHTML = `
+                    <div class="order-number">${index + 1}</div>
+                    <button class="remove-btn" onclick="removeImage(${index})">×</button>
+                    <img src="${img.data}" alt="${img.name}" />
+                    <div class="filename">${img.name}</div>
+                `;
+
+                // Drag events for reordering
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('drop', handleDrop);
+                item.addEventListener('dragenter', handleDragEnter);
+                item.addEventListener('dragleave', handleDragLeave);
+
+                grid.appendChild(item);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            document.querySelectorAll('.preview-item').forEach(item => {
+                item.classList.remove('drag-over');
+            });
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDragEnter(e) {
+            if (this !== draggedElement) {
+                this.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+
+            if (draggedElement !== this) {
+                const draggedIndex = parseInt(draggedElement.dataset.index);
+                const targetIndex = parseInt(this.dataset.index);
+
+                // Reorder array
+                const [removed] = uploadedImages.splice(draggedIndex, 1);
+                uploadedImages.splice(targetIndex, 0, removed);
+
+                // Update preview
+                updatePreview();
+            }
+
+            return false;
+        }
+
+        function removeImage(index) {
+            uploadedImages.splice(index, 1);
+            updatePreview();
+
+            if (uploadedImages.length === 0) {
+                document.getElementById('previewContainer').style.display = 'none';
+                document.getElementById('uploadedCount').textContent = '';
+            } else {
+                document.getElementById('uploadedCount').textContent = `✅ ${uploadedImages.length} image(s) loaded`;
+            }
+        }
+
+        function clearImages() {
+            if (confirm('Are you sure you want to clear all images?')) {
+                uploadedImages = [];
+                document.getElementById('previewContainer').style.display = 'none';
+                document.getElementById('uploadedCount').textContent = '';
+                document.getElementById('resultsSection').style.display = 'none';
+                document.getElementById('imagesPreview').innerHTML = '';
+            }
+        }
+
+        async function startProcessing() {
+            if (uploadedImages.length === 0) {
+                alert('Please upload at least one image first!');
+                return;
+            }
+
+            // Disable process button
+            const processBtn = document.getElementById('processBtn');
+            processBtn.disabled = true;
+            processBtn.textContent = '⏳ Processing...';
+
+            // Reset results
             extractedData = [];
             document.getElementById('imagesPreview').innerHTML = '';
             document.getElementById('resultsSection').style.display = 'none';
@@ -374,22 +682,10 @@
                 // Initialize OCR
                 await initOCR();
 
-                // Process each file
-                updateProgress(15, 'Extracting images from documents...');
+                updateProgress(15, `Ready to process ${uploadedImages.length} images...`);
 
-                for (let i = 0; i < files.length; i++) {
-                    const file = files[i];
-                    const images = await extractImagesFromDocx(file);
-                    allImages.push({
-                        filename: file.name,
-                        images: images
-                    });
-                }
-
-                updateProgress(25, `Found ${allImages.reduce((sum, doc) => sum + doc.images.length, 0)} images. Starting OCR...`);
-
-                // Display images
-                displayImages();
+                // Display processing preview
+                displayProcessingImages();
 
                 // Process with OCR
                 await processWithOCR();
@@ -402,148 +698,86 @@
 
             } catch (error) {
                 console.error('Error:', error);
-                showError(`Error processing files: ${error.message}`);
+                showError(`Error processing images: ${error.message}`);
                 progressSection.style.display = 'none';
             } finally {
-                // Re-enable upload button
-                document.getElementById('uploadBtn').disabled = false;
+                // Re-enable process button
+                processBtn.disabled = false;
+                processBtn.textContent = '▶️ Start Processing';
             }
         }
 
-        async function extractImagesFromDocx(file) {
-            try {
-                const zip = await JSZip.loadAsync(file);
-                const images = [];
-
-                // Get all image files from word/media/
-                const mediaFolder = zip.folder('word/media');
-                if (!mediaFolder) {
-                    throw new Error('No media folder found in document');
-                }
-
-                const imageFiles = [];
-                mediaFolder.forEach((relativePath, file) => {
-                    if (relativePath.match(/\.(png|jpg|jpeg)$/i)) {
-                        imageFiles.push({ name: relativePath, file: file });
-                    }
-                });
-
-                // Sort by name to maintain order
-                imageFiles.sort((a, b) => {
-                    const numA = parseInt(a.name.match(/\d+/)?.[0] || '0');
-                    const numB = parseInt(b.name.match(/\d+/)?.[0] || '0');
-                    return numA - numB;
-                });
-
-                // Extract image data
-                for (const { name, file } of imageFiles) {
-                    const blob = await file.async('blob');
-                    const base64 = await blobToBase64(blob);
-                    images.push({
-                        name: name,
-                        data: base64,
-                        type: blob.type
-                    });
-                }
-
-                return images;
-            } catch (error) {
-                throw new Error(`Failed to extract images from ${file.name}: ${error.message}`);
-            }
-        }
-
-        function blobToBase64(blob) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result);
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
-        }
-
-        function displayImages() {
+        function displayProcessingImages() {
             const preview = document.getElementById('imagesPreview');
             preview.innerHTML = '';
 
-            allImages.forEach((doc, docIdx) => {
-                const docDiv = document.createElement('div');
-                docDiv.className = 'document-section';
-                docDiv.innerHTML = `<div class="document-header">📄 ${doc.filename} (${doc.images.length} images)</div>`;
+            const docDiv = document.createElement('div');
+            docDiv.className = 'document-section';
+            docDiv.innerHTML = `<div class="document-header">📸 Processing ${uploadedImages.length} images</div>`;
 
-                const gridDiv = document.createElement('div');
-                gridDiv.className = 'image-grid';
-                gridDiv.id = `doc-${docIdx}-grid`;
+            const gridDiv = document.createElement('div');
+            gridDiv.className = 'image-grid';
 
-                doc.images.forEach((img, imgIdx) => {
-                    const imgDiv = document.createElement('div');
-                    imgDiv.className = 'image-item';
-                    imgDiv.id = `img-${docIdx}-${imgIdx}`;
-                    imgDiv.innerHTML = `
-                        <img src="${img.data}" alt="${img.name}" />
-                        <div class="image-name">${img.name}</div>
-                        <div class="image-status" id="status-${docIdx}-${imgIdx}">⏳ Waiting...</div>
-                    `;
-                    gridDiv.appendChild(imgDiv);
-                });
-
-                docDiv.appendChild(gridDiv);
-                preview.appendChild(docDiv);
+            uploadedImages.forEach((img, idx) => {
+                const imgDiv = document.createElement('div');
+                imgDiv.className = 'image-item';
+                imgDiv.id = `processing-img-${idx}`;
+                imgDiv.innerHTML = `
+                    <img src="${img.data}" alt="${img.name}" />
+                    <div class="image-name">${img.name}</div>
+                    <div class="image-status" id="processing-status-${idx}">⏳ Waiting...</div>
+                `;
+                gridDiv.appendChild(imgDiv);
             });
+
+            docDiv.appendChild(gridDiv);
+            preview.appendChild(docDiv);
         }
 
         async function processWithOCR() {
             const allTexts = [];
-            let imageCount = 0;
-            const totalImages = allImages.reduce((sum, doc) => sum + doc.images.length, 0);
+            const totalImages = uploadedImages.length;
 
-            for (let docIdx = 0; docIdx < allImages.length; docIdx++) {
-                const doc = allImages[docIdx];
-                const docTexts = [];
+            for (let idx = 0; idx < uploadedImages.length; idx++) {
+                const img = uploadedImages[idx];
 
-                for (let imgIdx = 0; imgIdx < doc.images.length; imgIdx++) {
-                    const img = doc.images[imgIdx];
-                    imageCount++;
+                // Update UI
+                const imgElement = document.getElementById(`processing-img-${idx}`);
+                const statusElement = document.getElementById(`processing-status-${idx}`);
+                imgElement.classList.add('processing');
+                statusElement.innerHTML = '<span class="spinner"></span> Processing...';
 
-                    // Update UI
-                    const imgElement = document.getElementById(`img-${docIdx}-${imgIdx}`);
-                    const statusElement = document.getElementById(`status-${docIdx}-${imgIdx}`);
-                    imgElement.classList.add('processing');
-                    statusElement.innerHTML = '<span class="spinner"></span> Processing...';
+                updateProgress(
+                    15 + ((idx + 1) / totalImages) * 80,
+                    `Processing image ${idx + 1}/${totalImages} - ${img.name}...`
+                );
 
-                    updateProgress(
-                        25 + (imageCount / totalImages) * 70,
-                        `Processing image ${imageCount}/${totalImages} - ${img.name}...`
-                    );
+                try {
+                    // Add small delay to prevent UI freezing
+                    await new Promise(resolve => setTimeout(resolve, 100));
 
-                    try {
-                        const text = await extractTextFromImage(img.data);
-                        docTexts.push({
-                            image: img.name,
-                            text: text || '[No text detected]'
-                        });
+                    const text = await extractTextFromImage(img.data);
+                    allTexts.push({
+                        image: img.name,
+                        text: text || '[No text detected]'
+                    });
 
-                        // Update UI - success
-                        imgElement.classList.remove('processing');
-                        imgElement.classList.add('done');
-                        statusElement.innerHTML = '✅ Done';
-                    } catch (error) {
-                        console.error(`Error processing ${img.name}:`, error);
-                        docTexts.push({
-                            image: img.name,
-                            text: `[Error extracting text: ${error.message}]`
-                        });
+                    // Update UI - success
+                    imgElement.classList.remove('processing');
+                    imgElement.classList.add('done');
+                    statusElement.innerHTML = '✅ Done';
+                } catch (error) {
+                    console.error(`Error processing ${img.name}:`, error);
+                    allTexts.push({
+                        image: img.name,
+                        text: `[Error extracting text: ${error.message}]`
+                    });
 
-                        // Update UI - error
-                        imgElement.classList.remove('processing');
-                        statusElement.innerHTML = '❌ Error';
-                        statusElement.style.color = '#dc3545';
-                    }
+                    // Update UI - error
+                    imgElement.classList.remove('processing');
+                    statusElement.innerHTML = '❌ Error';
+                    statusElement.style.color = '#dc3545';
                 }
-
-                allTexts.push({
-                    filename: doc.filename,
-                    texts: docTexts
-                });
             }
 
             // Format the output
@@ -564,19 +798,13 @@
             let output = '================================================================================\n';
             output += 'WECHAT CHAT RECORDS - EXTRACTED TEXT\n';
             output += 'Generated: ' + new Date().toLocaleString() + '\n';
+            output += `Total Images: ${allTexts.length}\n`;
             output += '================================================================================\n\n';
 
-            allTexts.forEach((doc, idx) => {
-                output += `【Document ${idx + 1}: ${doc.filename}】\n`;
-                output += '--------------------------------------------------------------------------------\n\n';
-
-                doc.texts.forEach((item, textIdx) => {
-                    output += `[Image ${textIdx + 1}: ${item.image}]\n\n`;
-                    output += item.text + '\n\n';
-                    output += '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n';
-                });
-
-                output += '\n';
+            allTexts.forEach((item, idx) => {
+                output += `[Image ${idx + 1}: ${item.image}]\n\n`;
+                output += item.text + '\n\n';
+                output += '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n';
             });
 
             output += '================================================================================\n';
